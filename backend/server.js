@@ -6,9 +6,23 @@ const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
+app.set('trust proxy', 1); // correct client IP behind Render/Railway/Nginx (rate limits)
 
-app.use(express.json({ limit: '15mb' })); // large enough for file uploads
-app.use(cors());
+app.use(express.json({ limit: '15mb', strict: true }));
+const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use(cors({
+  origin: allowedOrigins.length
+    ? (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(new Error('Origin is not allowed by CORS'));
+      }
+    : true,
+  credentials: false,
+  maxAge: 86400
+}));
 
 // --- Database Helper Functions (JSON File Handling) ---
 const DB_FILE = path.join(__dirname, 'db.json');
@@ -18,20 +32,21 @@ if (!fs.existsSync(DB_FILE)) {
 }
 
 const readDb = () => {
-  try {
-    const data = fs.readFileSync(DB_FILE, 'utf8');
-    return JSON.parse(data);
-  } catch (err) {
-    console.error('Database read error:', err);
-    return { stories: [] };
-  }
+  // No empty-DB fallback: a corrupt file must fail loudly, not get overwritten by the next write.
+  const data = fs.readFileSync(DB_FILE, 'utf8');
+  return JSON.parse(data);
 };
 
 const writeDb = (data) => {
+  const tempFile = `${DB_FILE}.${process.pid}.tmp`;
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+    try { if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, `${DB_FILE}.bak`); } catch {}
+    fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tempFile, DB_FILE);
   } catch (err) {
+    try { if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile); } catch {}
     console.error('Database write error:', err);
+    throw new Error('Could not save app data. Check backend folder write permissions.');
   }
 };
 
@@ -54,6 +69,7 @@ const fetchFreeModelIds = async () => {
   }
   try {
     const r = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`OpenRouter model list returned HTTP ${r.status}`);
     const json = await r.json();
     const preferred = /(llama|gemma|qwen|mistral|gpt-oss|deepseek|glm)/i;
     const ids = (json.data || [])
@@ -244,6 +260,37 @@ const resolveUserId = (req) => {
   const session = (db.sessions || []).find(x => x.token === token);
   return session ? session.userId : null;
 };
+
+// ---- Route modules (routes/*.js). A broken or empty module is logged and skipped, the server still starts. ----
+const safeLoad = (name, load) => {
+  try {
+    return load();
+  } catch (err) {
+    console.error(`[server] routes/${name}.js NOT loaded: ${err.message}. Replace the file with the full version.`);
+    return null;
+  }
+};
+const requireAuthFn = (req, res, next) => requireAuth(req, res, next);
+
+const projectsModule = safeLoad('projects', () => require('./routes/projects')(app, {
+  readDb, writeDb, requireAuth: requireAuthFn, resolveUserId, dir: __dirname
+}));
+const aiQuota = projectsModule?.aiQuota || ((req, res, next) => next());
+
+safeLoad('auth-extra', () => require('./routes/auth-extra')(app, { readDb, writeDb, port: process.env.PORT || 5000 }));
+
+safeLoad('community', () => require('./routes/community')(app, {
+  readDb, writeDb, requireAuth: requireAuthFn, resolveUserId
+}));
+
+safeLoad('create-project', () => require('./routes/create-project')(app, {
+  readDb, writeDb, requireAuth: requireAuthFn, aiQuota,
+  dir: __dirname,
+  publicBase: process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`,
+  chatCompletion: (...args) => chatCompletion(...args),
+  makeImage: (...args) => makeImage(...args),
+  parseJsonLoose: (...args) => parseJsonLoose(...args)
+}));
 
 // =====================================================================
 //  LONG STORIES: any number of pages, written one page at a time.
@@ -456,7 +503,7 @@ const runStoryJob = async (job) => {
   }
 };
 
-app.post('/api/stories/start', (req, res) => {
+app.post('/api/stories/start', aiQuota, (req, res) => {
   const title = (req.body.storyTitle || '').toString().trim().slice(0, 200);
   if (!title) return res.status(400).json({ success: false, message: 'Please enter a story title.' });
 
@@ -523,7 +570,7 @@ setInterval(() => {
 }, 15 * 60 * 1000);
 
 // --- API Endpoint: Generate Story using OpenRouter API ---
-app.post('/api/stories/generate', async (req, res) => {
+app.post('/api/stories/generate', aiQuota, async (req, res) => {
   try {
     // Frontend nunchi vache properties ni ikkada exact ga destructure chestunnam
     const { userId, storyTitle, heroName, genre } = req.body;
@@ -542,7 +589,7 @@ app.post('/api/stories/generate', async (req, res) => {
     const db = readDb();
     const newStory = {
       id: Date.now(),
-      userId: resolveUserId(req) || userId || 'guest',
+      userId: resolveUserId(req) || 'guest',
       title: finalTitle,
       heroName: finalHero,
       genre: finalGenre,
@@ -742,7 +789,7 @@ const makeImage = async (rawPrompt, style) => {
 };
 
 // --- API Endpoint: Generate Image ---
-app.post('/api/generate-image', async (req, res) => {
+app.post('/api/generate-image', aiQuota, async (req, res) => {
   try {
     const prompt = (req.body.prompt || 'Beautiful cinematic scene').toString().slice(0, 1500);
     const style = ['2d', '3d'].includes(String(req.body.style).toLowerCase()) ? String(req.body.style).toLowerCase() : null;
@@ -960,7 +1007,7 @@ const runVideoJob = async (id, prompt) => {
     '(' + failures.slice(0, 2).join(' | ') + ')';
 };
 
-app.post('/api/generate-video', (req, res) => {
+app.post('/api/generate-video', aiQuota, (req, res) => {
   const prompt = (req.body.prompt || '').toString().trim().slice(0, 800);
   if (!prompt) return res.status(400).json({ success: false, message: 'Describe the video first.' });
 
@@ -1041,9 +1088,9 @@ const startSession = (db, user) => {
 };
 
 app.post('/api/auth/register', (req, res) => {
-  const name = (req.body.name || '').toString().trim().slice(0, 60);
-  const email = (req.body.email || '').toString().trim().toLowerCase().slice(0, 120);
-  const password = (req.body.password || '').toString();
+  const name = (req.body?.name || '').toString().trim().slice(0, 60);
+  const email = (req.body?.email || '').toString().trim().toLowerCase().slice(0, 120);
+  const password = (req.body?.password || '').toString();
 
   if (!name || !email || !password) {
     return res.status(400).json({ success: false, message: 'Please fill all fields.' });
@@ -1068,17 +1115,19 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const email = (req.body.email || '').toString().trim().toLowerCase();
-  const password = (req.body.password || '').toString();
+  const email = (req.body?.email || '').toString().trim().toLowerCase();
+  const password = (req.body?.password || '').toString();
   const db = ensureCollections(readDb());
   const user = db.users.find(u => u.email === email);
 
   const bad = () => res.status(401).json({ success: false, message: 'Invalid email or password!' });
   if (!user) return bad();
 
+  if (!password || typeof user.hash !== 'string' || !user.salt) return bad();
   const { hash } = hashPassword(password, user.salt);
-  const ok = crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(user.hash, 'hex'));
-  if (!ok) return bad();
+  const expected = Buffer.from(user.hash, 'hex');
+  const actual = Buffer.from(hash, 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(actual, expected)) return bad();
 
   const token = startSession(db, user);
   res.json({ success: true, token, user: publicUser(user) });
@@ -1238,18 +1287,22 @@ app.get('/api/my-stories', requireAuth, (req, res) => {
   res.json({ success: true, stories });
 });
 
+// ---- Delete one of my own stories (used by the Top Rated / My Story Creations panel) ----
+app.delete('/api/my-stories/:id', requireAuth, (req, res) => {
+  const db = req.db;
+  const before = (db.stories || []).length;
+  db.stories = (db.stories || []).filter(s => !(String(s.id) === req.params.id && s.userId === req.user.id));
+  if (db.stories.length === before) return res.status(404).json({ success: false, message: 'Story not found.' });
+  writeDb(db);
+  res.json({ success: true });
+});
+
 // --- API Endpoint: Get All Stories ---
 app.get('/api/stories', (req, res) => {
   try {
-    const { userId } = req.query;
-    const db = readDb();
-
-    if (userId) {
-      const userStories = db.stories.filter(s => s.userId === userId);
-      return res.json({ success: true, stories: userStories });
-    }
-
-    res.json({ success: true, stories: db.stories });
+    const me = resolveUserId(req);
+    const stories = (readDb().stories || []).filter(s => me && s.userId === me);
+    res.json({ success: true, stories });
   } catch (error) {
     console.error('Failed to fetch stories:', error);
     res.status(500).json({ success: false, message: 'Failed to retrieve stories' });
@@ -1344,6 +1397,26 @@ app.post('/api/chat', async (req, res) => {
 // --- Health check (used by:  node check-sync.mjs --live ) ---
 app.get('/api/health', (req, res) => {
   res.json({ success: true, status: 'ok', time: new Date().toISOString() });
+});
+
+// Consistent JSON errors for malformed JSON and unknown API paths.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ success: false, message: 'Invalid JSON request body.' });
+  }
+  if (err.message === 'Origin is not allowed by CORS') {
+    return res.status(403).json({ success: false, message: err.message });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, message: 'Request body is too large.' });
+  }
+  console.error('[server] unhandled request error:', err);
+  return res.status(500).json({ success: false, message: 'Unexpected server error.' });
+});
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, message: 'API route not found.' });
 });
 
 // --- Server Setup ---
