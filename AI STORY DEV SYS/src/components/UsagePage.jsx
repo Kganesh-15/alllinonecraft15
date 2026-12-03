@@ -1,91 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
-import { 
-  Sparkles, 
-  BookOpenCheck, 
-  Bot, 
-  Cloud, 
-  Volume2, 
-  Wand2, 
-  Palette, 
-  Star, 
-  Compass, 
-  ArrowRight,
-  Flame,
-  Zap,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Sparkles, BookOpenCheck, Bot, Cloud, Volume2, Wand2, Palette, Star, Compass, ArrowRight, Flame, Zap, FolderOpen, Search } from "lucide-react";
 
-const STEPS = [
-  {
-    id: "01",
-    icon: BookOpenCheck,
-    title: "Story Hub Magic",
-    tagline: "Create epic tales instantly!",
-    text: "Simply enter a title and hero name, choose your favorite genre, and click 'Generate Story'. You can read the full immersive page, listen to audio narration, or download it instantly!",
-    gradient: "from-pink-500 via-rose-500 to-orange-500",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(244,63,94,0.4)]",
-    badge: "Most Popular"
-  },
-  {
-    id: "02",
-    icon: Bot,
-    title: "AI Chat Assistant",
-    tagline: "Smart chat & file analysis",
-    text: "Check if your story idea is fully original or inspired. Ask complex questions, attach code files to inspect for bugs and errors, or use the image generation prompt to draw anything!",
-    gradient: "from-purple-600 via-indigo-600 to-blue-500",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(147,51,234,0.4)]",
-    badge: "Super Smart"
-  },
-  {
-    id: "03",
-    icon: Cloud,
-    title: "Auto-Saved Chats",
-    tagline: "Never lose your thoughts",
-    text: "Every conversation saves automatically. Log into your account and your chats sync seamlessly across all your devices. Easily open and review old chats anytime from the left sidebar.",
-    gradient: "from-emerald-500 via-teal-600 to-cyan-500",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(20,184,166,0.4)]",
-    badge: "Secure"
-  },
-  {
-    id: "04",
-    icon: Volume2,
-    title: "Read Aloud Voice",
-    tagline: "Listen to your stories",
-    text: "Click the 'Read Aloud' button under any story or answer. It speaks naturally in the exact language of the text, handling mixed phrases smoothly and clearly.",
-    gradient: "from-amber-500 via-yellow-500 to-lime-500",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(245,158,11,0.4)]",
-    badge: "Audio FX"
-  },
-  {
-    id: "05",
-    icon: Wand2,
-    title: "Image & AI Video",
-    tagline: "Bring imagination to life",
-    text: "Sign in and turn any descriptive scene into a gorgeous high-resolution picture or a cinematic short AI video. Generation takes just a minute or two!",
-    gradient: "from-cyan-500 via-sky-600 to-blue-600",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(6,182,212,0.4)]",
-    badge: "Creative"
-  },
-  {
-    id: "06",
-    icon: Palette,
-    title: "Themes & Dream Mode",
-    tagline: "Customize your vibe",
-    text: "Pick your favorite visual theme right from the top navigation bar. Switch on 'Dream Mode' with the floating menu for a soft, immersive layout experience.",
-    gradient: "from-fuchsia-500 via-pink-600 to-rose-600",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(217,70,239,0.4)]",
-    badge: "Aesthetic"
-  },
-  {
-    id: "07",
-    icon: Star,
-    title: "Rate PlotCraft",
-    tagline: "Share your love & stats",
-    text: "Visit the Top Rated section, log in, and leave a star rating. Your review alongside your total created story count will be proudly showcased to visitors!",
-    gradient: "from-yellow-400 via-amber-500 to-orange-500",
-    glowColor: "group-hover:shadow-[0_0_35px_rgba(251,191,36,0.4)]",
-    badge: "Community"
-  }
+const USAGE_STEPS = [
+  { id: "01", icon: BookOpenCheck, title: "Story & Writing", tagline: "Create epic tales instantly!", text: "Sidebar → Create → Story & Writing. Enter a title and hero name, choose a genre, and click Generate Story. Read the full page, listen to it, or download it.", gradient: "from-pink-500 via-rose-500 to-orange-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(244,63,94,0.4)]", badge: "Most Popular" },
+  { id: "02", icon: Bot, title: "AI Chat Assistant", tagline: "Smart chat & file analysis", text: "Sidebar → AI Tools → AI Chat. Check whether your story idea is original or inspired, ask complex questions, or attach code files to find bugs.", gradient: "from-purple-600 via-indigo-600 to-blue-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(147,51,234,0.4)]", badge: "Super Smart" },
+  { id: "03", icon: Cloud, title: "Auto-Saved Chats", tagline: "Never lose your thoughts", text: "Every conversation is saved. Log in and your chats sync to all your devices. Open old chats anytime from the chat list.", gradient: "from-emerald-500 via-teal-600 to-cyan-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(20,184,166,0.4)]", badge: "Secure" },
+  { id: "04", icon: Volume2, title: "Read Aloud Voice", tagline: "Listen to your stories", text: "Click the Read Aloud button under any story or answer. It speaks in the language of the text, handling mixed English and Telugu smoothly.", gradient: "from-amber-500 via-yellow-500 to-lime-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(245,158,11,0.4)]", badge: "Audio FX" },
+  { id: "05", icon: Wand2, title: "Image & AI Video", tagline: "Bring imagination to life", text: "Sidebar → AI Tools → AI Image Generator or AI Video Generator. Sign in and describe a scene. Generation can take a minute or two.", gradient: "from-cyan-500 via-sky-600 to-blue-600", glowColor: "group-hover:shadow-[0_0_35px_rgba(6,182,212,0.4)]", badge: "Creative" },
+  { id: "06", icon: FolderOpen, title: "Projects & Templates", tagline: "Keep your work organized", text: "Workspace → Projects keeps your work in one place: rename, duplicate, share with a link, or move to Trash (kept 30 days). Create → Templates gives you ready-made layouts to start from.", gradient: "from-indigo-500 via-violet-600 to-purple-600", glowColor: "group-hover:shadow-[0_0_35px_rgba(99,102,241,0.4)]", badge: "Workspace" },
+  { id: "07", icon: Search, title: "Search & Favorites", tagline: "Find any tool in seconds", text: "Type in 'Search tools...' at the top of the sidebar, for example 'video'. Star the tools you use most and they stay at the top of the sidebar.", gradient: "from-sky-500 via-cyan-600 to-teal-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(14,165,233,0.4)]", badge: "Power User" },
+  { id: "08", icon: Palette, title: "Themes & Dream Mode", tagline: "Customize your vibe", text: "Pick a theme from Appearance & Theme at the bottom of the sidebar. Turn on Dream Mode for a soft, immersive layout.", gradient: "from-fuchsia-500 via-pink-600 to-rose-600", glowColor: "group-hover:shadow-[0_0_35px_rgba(217,70,239,0.4)]", badge: "Aesthetic" },
+  { id: "09", icon: Star, title: "Community & Ratings", tagline: "Share your work and your love", text: "Community → Community Feed shows published projects. Community → Top Rated lets you leave a rating after you log in. Your review and story count are shown to visitors.", gradient: "from-yellow-400 via-amber-500 to-orange-500", glowColor: "group-hover:shadow-[0_0_35px_rgba(251,191,36,0.4)]", badge: "Community" }
 ];
+
 
 export default function UsagePage({ currentStyle }) {
   const [clickedCard, setClickedCard] = useState(null);
@@ -271,7 +198,7 @@ export default function UsagePage({ currentStyle }) {
               </div>
               <div>
                 <div className={`text-xs ${isLightMode ? 'text-purple-700 font-black' : 'text-pink-300 font-bold'}`}>Total Steps</div>
-                <div className={`text-lg font-black ${isLightMode ? 'text-slate-900' : 'text-amber-300'}`}>07 Super Features</div>
+                <div className={`text-lg font-black ${isLightMode ? 'text-slate-900' : 'text-amber-300'}`}>{String(USAGE_STEPS.length).padStart(2, "0")} Super Features</div>
               </div>
             </div>
 
@@ -292,7 +219,7 @@ export default function UsagePage({ currentStyle }) {
 
       {/* Grid Layout Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {STEPS.map((step, idx) => {
+        {USAGE_STEPS.map((step, idx) => {
           const IconComponent = step.icon;
           const isFeatured = idx === 0;
           const isSelected = clickedCard === step.title;
@@ -360,7 +287,7 @@ export default function UsagePage({ currentStyle }) {
         </div>
         <h4 className={`text-base font-black ${isLightMode ? 'text-slate-950' : 'text-white'}`}>Ready to create your first masterpiece?</h4>
         <p className={`text-xs ${isLightMode ? 'text-slate-700 font-bold' : 'text-slate-300 font-medium'} max-w-md mx-auto`}>
-          Bring your imagination to life. Head over to the Story Hub or AI Chat and start your journey!
+          Bring your imagination to life. Head to Create → Story & Writing or AI Tools → AI Chat and start your journey!
         </p>
       </div>
 

@@ -766,7 +766,152 @@
         }
       ],
       "updatedAt": 1795178785738
+    },
+    {
+      "id": "cmws1figj5x1rq",
+      "userId": "b4a43214-6140-4836-9fb5-1bcb0f0f7ed9",
+      "title": "New chat",
+      "messages": [
+        {
+          "id": "m1795364118030_2",
+          "role": "assistant",
+          "kind": "text",
+          "content": "Hello! 👋 Welcome to PlotChat. I'm here to help you create, refine, or explore stories. What would you like to work on today?",
+          "raw": "Hello! 👋 Welcome to PlotChat. I'm here to help you create, refine, or explore stories. What would you like to work on today?",
+          "ask": "hii"
+        }
+      ],
+      "updatedAt": 1795364118764
+    },
+    {
+      "id": "cmws1p6l8sfgj3",
+      "userId": "b4a43214-6140-4836-9fb5-1bcb0f0f7ed9",
+      "title": "సరే నాకు నా కోసం ఆర్ట్ అండ్ డ్రాయింగ్ సెక్షన్ ఓపెన్ చేయి.",
+      "messages": [
+        {
+          "id": "m1795364571852_1",
+          "role": "user",
+          "kind": "text",
+          "content": "సరే నాకు నా కోసం ఆర్ట్ అండ్ డ్రాయింగ్ సెక్షన్ ఓపెన్ చేయి."
+        },
+        {
+          "id": "m1795364579882_2",
+          "role": "assistant",
+          "kind": "text",
+          "content": "అవును, నేను ఒక కథ-creation AI-ассистант입니다. నేను అ quedado \"ఆ neatly ' Drawing section ' ని direct ని open చేయగల అనుమతిని కాకపోతు, కానీ మీ కోసం berikut cardinaleffle assistance ప్రವ offert:\n\n- కഥాశాస్త్ర 머릿속 paintings, character designs, or scene sketches 떠올리기\n- వiduals organisms కోసం prompt(s) generage\n- art-styles, color schemes, یا",
+          "raw": "అవును, నేను ఒక కథ-creation AI-ассистант입니다. నేను అ quedado \"ఆ neatly ' Drawing section ' ని direct ని open చేయగల అనుమతిని కాకపోతు, కానీ మీ కోసం berikut cardinaleffle assistance ప్రವ offert:\n\n- కഥాశాస్త్ర 머릿속 paintings, character designs, or scene sketches 떠올리기\n- వiduals organisms కోసం prompt(s) generage\n- art-styles, color schemes, یا",
+          "ask": "సరే నాకు నా కోసం ఆర్ట్ అండ్ డ్రాయింగ్ సెక్షన్ ఓపెన్ చేయి."
+        },
+        {
+          "id": "m1795522579038_1",
+          "role": "user",
+          "kind": "text",
+          "content": "natho matladagalava"
+        },
+        {
+          "id": "m1795522588425_3",
+          "role": "assistant",
+          "kind": "text",
+          "content": "Thaanu, nee tho matladagalana! 😊\n\nNenu PlotChat, mee story-creation app lo mee snehitudu (assistant). Nenu meeku English, Telugu, Hindi, athava Tenglish lo — e language lo raasthe aa language lo help chestanu.\n\nNee kosam nenu idi cheyagalanu:\n\n- Kotha story, plot, athava story idea kosam — anthe undi, ala nuvvu rasi chesina story existing aa? original aa? ani chepapeta\n- Files attach chesina — code lo errors undaa ledaa ani real ga check chesi, fixes ista\n- General questions kosam — clear ga answers istanu\n\nSo cheppu, ee roju meeku edi kavali? Story maathala? Code? Migita edi?",
+          "raw": "Thaanu, nee tho matladagalana! 😊\n\nNenu PlotChat, mee story-creation app lo mee snehitudu (assistant). Nenu meeku English, Telugu, Hindi, athava Tenglish lo — e language lo raasthe aa language lo help chestanu.\n\nNee kosam nenu idi cheyagalanu:\n\n- Kotha story, plot, athava story idea kosam — anthe undi, ala nuvvu rasi chesina story existing aa? original aa? ani chepapeta\n- Files attach chesina — code lo errors undaa ledaa ani real ga check chesi, fixes ista\n- General questions kosam — clear ga answers istanu\n\nSo cheppu, ee roju meeku edi kavali? Story maathala? Code? Migita edi?",
+          "ask": "natho matladagalava"
+        },
+        {
+          "id": "m1795522596088_5",
+          "role": "user",
+          "kind": "text",
+          "content": "matladu"
+        },
+        {
+          "id": "m1795522596121_7",
+          "role": "assistant",
+          "kind": "text",
+          "content": "Failed to fetch",
+          "error": true
+        },
+        {
+          "id": "m1795522606685_9",
+          "role": "user",
+          "kind": "text",
+          "content": "unava poyva"
+        },
+        {
+          "id": "m1795522613008_10",
+          "role": "assistant",
+          "kind": "text",
+          "content": "మీరు అప్పుడు ఏం చేస్తున్నారో తెలియదు అని చెప్పారు. కాబట్టి, నేను మీకు ఎలా సహాయం చేయాలో తెలుసుకోవాలి.  \n\n- కొత్త కథ, ప్రార్థం లేదా చిత్రపటం ఇష్టం ఉందో?  \n- ఫైల్ (కోడ్, టెక్స్ట్) లో ఏదైనా తప్పు ఉంది అని?  \n- సాధారణమైన ప్రశ్న లేదా సూచనలకు అవసరమైంది?\n\nదయచేసి మీ అభ్యర్థనను వివరిస్తే, నేను మీకు సంబంధించిన సూచనలు, విచారణ, లేదా పరిష్కారాలు ఇస్తాను. 😊",
+          "raw": "మీరు అప్పుడు ఏం చేస్తున్నారో తెలియదు అని చెప్పారు. కాబట్టి, నేను మీకు ఎలా సహాయం చేయాలో తెలుసుకోవాలి.  \n\n- కొత్త కథ, ప్రార్థం లేదా చిత్రపటం ఇష్టం ఉందో?  \n- ఫైల్ (కోడ్, టెక్స్ట్) లో ఏదైనా తప్పు ఉంది అని?  \n- సాధారణమైన ప్రశ్న లేదా సూచనలకు అవసరమైంది?\n\nదయచేసి మీ అభ్యర్థనను వివరిస్తే, నేను మీకు సంబంధించిన సూచనలు, విచారణ, లేదా పరిష్కారాలు ఇస్తాను. 😊",
+          "ask": "unava poyva"
+        },
+        {
+          "id": "m1795522649968_1",
+          "role": "user",
+          "kind": "text",
+          "content": "unava"
+        },
+        {
+          "id": "m1795522654638_3",
+          "role": "assistant",
+          "kind": "text",
+          "content": "It looks like you’re saying **\"unaware\"** — meaning I’m not sure what you need right now. 😊\n\nPlease tell me:\n\n1. **What kind of art & drawing section would you like?**  \n   - A new story / plot / idea?  \n   - Need help opening an art/drawing file?  \n   - Have files attached that might have errors?\n\n2. **Any specific task** — e.g., generate prompts, fix code, brainstorm characters, suggest styles?\n\nJust share your request and I’ll dive in!",
+          "raw": "It looks like you’re saying **\"unaware\"** — meaning I’m not sure what you need right now. 😊\n\nPlease tell me:\n\n1. **What kind of art & drawing section would you like?**  \n   - A new story / plot / idea?  \n   - Need help opening an art/drawing file?  \n   - Have files attached that might have errors?\n\n2. **Any specific task** — e.g., generate prompts, fix code, brainstorm characters, suggest styles?\n\nJust share your request and I’ll dive in!",
+          "ask": "unava"
+        },
+        {
+          "id": "m1795522663854_5",
+          "role": "user",
+          "kind": "text",
+          "content": "mm"
+        },
+        {
+          "id": "m1795522668780_7",
+          "role": "assistant",
+          "kind": "text",
+          "content": "It seems like you might be confirming or just typing “mm.” Could you let me know what you’d like help with?\n\n- A new story, plot, or drawing idea?  \n- Assistance opening or working with an art‑drawing file?  \n- Something else entirely?\n\nJust tell me the details, and I’ll get right on it! 😊",
+          "raw": "It seems like you might be confirming or just typing “mm.” Could you let me know what you’d like help with?\n\n- A new story, plot, or drawing idea?  \n- Assistance opening or working with an art‑drawing file?  \n- Something else entirely?\n\nJust tell me the details, and I’ll get right on it! 😊",
+          "ask": "mm"
+        }
+      ],
+      "updatedAt": 1795522669470
     }
   ],
-  "reviews": []
+  "reviews": [],
+  "community": {
+    "posts": [],
+    "likes": [],
+    "comments": [],
+    "follows": []
+  },
+  "projects": [
+    {
+      "id": "a5bb67e9-71c4-404b-ae6b-c0030da2aca1",
+      "userId": "5f3d6b27-f0e5-45af-b393-e70b55e4ae08",
+      "title": "Instagram Post",
+      "type": "design",
+      "data": {
+        "width": 1080,
+        "height": 1080,
+        "background": "#7c3aed",
+        "layers": [
+          {
+            "type": "text",
+            "text": "Your headline",
+            "x": 90,
+            "y": 420,
+            "fontSize": 96,
+            "color": "#ffffff",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "bytes": 178,
+      "version": 1,
+      "createdAt": 1795449335490,
+      "updatedAt": 1795449335490,
+      "trashedAt": null,
+      "shareId": null,
+      "versions": []
+    }
+  ]
 }

@@ -16,7 +16,8 @@ const PROJECT_TYPES = ['design', 'video', 'audio', 'story', 'writing', 'image'];
 const ASSET_TYPES = {
   'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
   'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/flac': 'flac',
-  'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov'
+  'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
+  'application/pdf': 'pdf'
 };
 
 const newId = () => crypto.randomUUID();
@@ -27,7 +28,9 @@ const todayKey = () => new Date().toISOString().slice(0, 10);
 
 module.exports = function mountProjects(app, { readDb, writeDb, requireAuth, resolveUserId, dir }) {
   const ASSET_DIR = path.join(dir, 'assets');
+  const PRIVATE_ASSET_DIR = path.join(dir, 'user-assets');
   if (!fs.existsSync(ASSET_DIR)) fs.mkdirSync(ASSET_DIR, { recursive: true });
+  if (!fs.existsSync(PRIVATE_ASSET_DIR)) fs.mkdirSync(PRIVATE_ASSET_DIR, { recursive: true });
   app.use('/assets', express.static(ASSET_DIR));
 
   const collections = (db) => {
@@ -257,7 +260,7 @@ module.exports = function mountProjects(app, { readDb, writeDb, requireAuth, res
     (req, res) => {
       const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
       const ext = ASSET_TYPES[mime];
-      if (!ext) return sendError(res, 415, 'Only PNG, JPG, WEBP, GIF, MP3, WAV, FLAC, MP4, WEBM and MOV are allowed.');
+      if (!ext) return sendError(res, 415, 'Only PNG, JPG, WEBP, GIF, MP3, WAV, FLAC, MP4, WEBM, MOV and PDF are allowed.');
       if (!Buffer.isBuffer(req.body) || req.body.length < 10) return sendError(res, 400, 'No file received.');
 
       const db = collections(req.db);
@@ -266,14 +269,14 @@ module.exports = function mountProjects(app, { readDb, writeDb, requireAuth, res
       }
       const id = newId();
       const file = `${id}.${ext}`;
-      fs.writeFileSync(path.join(ASSET_DIR, file), req.body);
+      fs.writeFileSync(path.join(PRIVATE_ASSET_DIR, file), req.body);
       const name = String(req.query.name || `upload.${ext}`).replace(/[^\w.\- ]/g, '').slice(0, 120) || `upload.${ext}`;
       const asset = { id, userId: req.user.id, name, mime, file, size: req.body.length, createdAt: Date.now() };
       db.assets.push(asset);
       writeDb(db);
       res.status(201).json({
         success: true,
-        asset: { id, name, size: asset.size, url: `${req.protocol}://${req.get('host')}/assets/${file}` }
+        asset: { id, name, mime, size: asset.size, url: `${req.protocol}://${req.get('host')}/api/assets/${id}` }
       });
     }
   );
@@ -285,16 +288,31 @@ module.exports = function mountProjects(app, { readDb, writeDb, requireAuth, res
       .sort((a, b) => b.createdAt - a.createdAt)
       .map(a => ({
         id: a.id, name: a.name, mime: a.mime, size: a.size, createdAt: a.createdAt,
-        url: `${req.protocol}://${req.get('host')}/assets/${a.file}`
+        url: `${req.protocol}://${req.get('host')}/api/assets/${a.id}`
       }));
     res.json({ success: true, assets });
+  });
+
+  app.get('/api/assets/:id', requireAuth, (req, res) => {
+    const asset = collections(req.db).assets.find(a => a.id === req.params.id && a.userId === req.user.id);
+    if (!asset) return sendError(res, 404, 'File not found.');
+    const privatePath = path.join(PRIVATE_ASSET_DIR, asset.file);
+    const legacyPath = path.join(ASSET_DIR, asset.file);
+    const filePath = fs.existsSync(privatePath) ? privatePath : legacyPath;
+    if (!fs.existsSync(filePath)) return sendError(res, 404, 'Stored file is missing.');
+    res.set('Cache-Control', 'private, no-store');
+    res.type(asset.mime);
+    res.sendFile(filePath);
   });
 
   app.delete('/api/assets/:id', requireAuth, (req, res) => {
     const db = collections(req.db);
     const a = db.assets.find(x => x.id === req.params.id && x.userId === req.user.id);
     if (!a) return sendError(res, 404, 'File not found.');
-    try { fs.unlinkSync(path.join(ASSET_DIR, a.file)); } catch {}
+    const privatePath = path.join(PRIVATE_ASSET_DIR, a.file);
+    const legacyPath = path.join(ASSET_DIR, a.file);
+    const filePath = fs.existsSync(privatePath) ? privatePath : legacyPath;
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     db.assets = db.assets.filter(x => x !== a);
     writeDb(db);
     res.json({ success: true });

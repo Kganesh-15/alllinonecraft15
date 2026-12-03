@@ -810,16 +810,20 @@ app.use('/videos', express.static(VIDEO_DIR));
 
 const videoJobs = new Map();
 
-const buildVideoParams = (prompt) => {
-  // Custom space? Put its inputs in HF_VIDEO_PARAMS as JSON, using {{prompt}} where the text goes.
+const buildVideoParams = (prompt, duration = 5) => {
+  // Custom spaces can use {{prompt}} and {{duration}} in HF_VIDEO_PARAMS.
   if (process.env.HF_VIDEO_PARAMS) {
     const safe = JSON.stringify(prompt).slice(1, -1);
-    return JSON.parse(process.env.HF_VIDEO_PARAMS.replace(/\{\{prompt\}\}/g, safe));
+    return JSON.parse(
+      process.env.HF_VIDEO_PARAMS
+        .replace(/\{\{duration\}\}/g, () => String(duration))
+        .replace(/\{\{prompt\}\}/g, () => safe)
+    );
   }
-  // Default: SANA-Video demo space (text -> 5 second video)
+  // Default: SANA-Video demo space (text -> 5 or 8 second video)
   return {
     prompt,
-    video_duration: '5 seconds',
+    video_duration: `${duration} seconds`,
     rl_lora_scale: 0.7,
     motion_score: 20,
     seed: Math.floor(Math.random() * 100000),
@@ -876,7 +880,7 @@ const findVideoUrls = (data, root) => findMediaUrls(data, root, 'video');
 
 // Known spaces whose inputs we already know. Any other space is inspected automatically.
 const SPACE_PRESETS = {
-  'efficient-large-model/sana-video2-5b-720p-demo': (prompt) => ({ endpoint: '/generate', params: buildVideoParams(prompt) })
+  'efficient-large-model/sana-video2-5b-720p-demo': (prompt, duration) => ({ endpoint: '/generate', params: buildVideoParams(prompt, duration) })
 };
 
 // Ask the space what it accepts (view_api) and fill in the prompt. Everything else keeps its default.
@@ -921,7 +925,7 @@ const discoverMediaCall = async (client, prompt, kind = 'video') => {
 };
 
 // Runs one space and returns the finished video as a Buffer. Throws if it does not work.
-const tryVideoSpace = async (space, isCustom, prompt, job, token) => {
+const tryVideoSpace = async (space, isCustom, prompt, duration, job, token) => {
   const { Client } = await import('@gradio/client');
   job.message = `Connecting to the free AI video engine (${space.split('/').pop()})...`;
   const client = await Client.connect(space, token ? { hf_token: token } : {});
@@ -929,9 +933,9 @@ const tryVideoSpace = async (space, isCustom, prompt, job, token) => {
 
   let call;
   if (isCustom && process.env.HF_VIDEO_PARAMS) {
-    call = { endpoint: process.env.HF_VIDEO_ENDPOINT || '/generate', params: buildVideoParams(prompt) };
+    call = { endpoint: process.env.HF_VIDEO_ENDPOINT || '/generate', params: buildVideoParams(prompt, duration) };
   } else if (SPACE_PRESETS[space.toLowerCase()]) {
-    call = SPACE_PRESETS[space.toLowerCase()](prompt);
+    call = SPACE_PRESETS[space.toLowerCase()](prompt, duration);
   } else {
     call = await discoverMediaCall(client, prompt, 'video');
     if (!call) throw new Error('could not find a text-to-video function in this space');
@@ -974,7 +978,7 @@ const tryVideoSpace = async (space, isCustom, prompt, job, token) => {
   throw new Error(`could not download the video (${lastStatus})`);
 };
 
-const runVideoJob = async (id, prompt) => {
+const runVideoJob = async (id, prompt, duration) => {
   const job = videoJobs.get(id);
   const token = process.env.HF_TOKEN;
 
@@ -987,7 +991,7 @@ const runVideoJob = async (id, prompt) => {
   const failures = [];
   for (const space of spaces) {
     try {
-      const buffer = await tryVideoSpace(space, space === custom, prompt, job, token);
+      const buffer = await tryVideoSpace(space, space === custom, prompt, duration, job, token);
       fs.writeFileSync(path.join(VIDEO_DIR, `${id}.mp4`), buffer);
       job.status = 'done';
       job.file = `${id}.mp4`;
@@ -1010,6 +1014,11 @@ const runVideoJob = async (id, prompt) => {
 app.post('/api/generate-video', aiQuota, (req, res) => {
   const prompt = (req.body.prompt || '').toString().trim().slice(0, 800);
   if (!prompt) return res.status(400).json({ success: false, message: 'Describe the video first.' });
+  const requestedDuration = Number(req.body.duration);
+  const duration = req.body.duration === undefined ? 5 : requestedDuration;
+  if (![5, 8].includes(duration)) {
+    return res.status(400).json({ success: false, message: 'Video duration must be 5 or 8 seconds.' });
+  }
 
   const running = [...videoJobs.values()].filter(j => j.status === 'running').length;
   if (running >= 2) {
@@ -1018,7 +1027,7 @@ app.post('/api/generate-video', aiQuota, (req, res) => {
 
   const id = crypto.randomUUID();
   videoJobs.set(id, { status: 'running', message: 'Starting...', file: null, createdAt: Date.now() });
-  runVideoJob(id, prompt); // runs in the background
+  runVideoJob(id, prompt, duration); // runs in the background
   res.status(202).json({ success: true, jobId: id });
 });
 
@@ -1332,9 +1341,26 @@ FILES. If a file is attached, review it for real errors. Use sections: ## Summar
 
 OTHER QUESTIONS. Answer normally in clear Markdown. Do not output VERDICT lines.`;
 
+const MUSE_SYSTEM_PROMPT = `You are PlotCraft Muse, the friendly guide and voice assistant for the PlotCraft.AI website. Reply in the same language the user uses, including Telugu or Tenglish. Be warm, clear, and concise.
+
+PLOTCRAFT WEBSITE GUIDE:
+- PlotCraft is an AI storytelling and creative media studio. The landing page includes Features, Tools, Workflow, reviews, a tool finder, and Open Studio.
+- It offers 29 tools in five groups: Create (12), AI Tools (5), Workspace (4), Learn (5), and Community (3).
+- Create includes Story & Writing, Writing Studio, Graphic Design, Video & VFX, Music & Audio, Animation Studio, Character Creator, Art & Drawing, Fashion & Interior, DIY & Handmade, Templates, and Creative Tools.
+- AI Tools include AI Chat, Prompt Helper, AI Image Generator, AI Video Generator, and AI Link Reader & Downloader.
+- Workspace includes Projects, Files Editor, History, and Saved Projects. Learn includes Learning & Experiments, Tutorials & Guides, Brain Games, Memory Match, and Quick Math. Community includes Community Feed, Top Rated, and About.
+- Help users understand the current page, choose a tool, and explain how to navigate. If a capability or detail is not listed here, say you are not sure instead of inventing it.
+- Do not claim you have opened a page, created content, or changed settings unless the user did that themselves. Give the relevant tool name and simple next steps.
+
+The current page context is supplied with each request. Use it when the question refers to “this page”.`;
+
 app.post('/api/chat', async (req, res) => {
   try {
-    const { messages, file } = req.body;
+    const { messages, file, assistant, pageContext } = req.body;
+    const museMode = assistant === 'muse';
+    const safePageContext = museMode && typeof pageContext === 'string'
+      ? pageContext.slice(0, 200)
+      : '';
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ success: false, message: 'No message received.' });
@@ -1376,14 +1402,23 @@ app.post('/api/chat', async (req, res) => {
     }
 
     // Same question again = answered from cache, no quota used (text chats only)
-    const cacheKey = file ? null : JSON.stringify(clean);
+    const cacheKey = file ? null : JSON.stringify({
+      assistant: museMode ? 'muse' : 'plotchat',
+      pageContext: safePageContext,
+      messages: clean,
+    });
     const cached = cacheKey ? cacheGet(cacheKey) : null;
     if (cached) {
       return res.json({ success: true, reply: cached, cached: true });
     }
 
     const reply = await chatCompletion(
-      [{ role: 'system', content: CHAT_SYSTEM_PROMPT }, ...clean],
+      [{
+        role: 'system',
+        content: museMode
+          ? `${MUSE_SYSTEM_PROMPT}\n\nCURRENT PAGE: ${safePageContext || 'PlotCraft website'}`
+          : CHAT_SYSTEM_PROMPT,
+      }, ...clean],
       { maxTokens: 2000, needsVision: file?.kind === 'image' }
     );
     if (cacheKey) cacheSet(cacheKey, reply);
