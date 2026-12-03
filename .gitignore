@@ -3,3 +3,8 @@ dist
 .env
 .env.local
 .DS_Store
+
+node_modules/
+backend/videos/
+*.mp4
+.env
