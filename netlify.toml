@@ -1,0 +1,6 @@
+# The Express API in backend/ is not deployed on Netlify (it relies on a local
+# db.json file and on-disk videos). This config publishes a static placeholder
+# so the Netlify build succeeds; host the backend on a Node host separately.
+[build]
+  command = "echo 'No build step required'"
+  publish = "public"
