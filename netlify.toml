@@ -1,0 +1,6 @@
+# Root-level config. Overrides the project's UI build settings, whose
+# "Base directory" was set to "npm install" (not a real folder).
+[build]
+  base = "/"
+  command = "echo 'No frontend build step yet'"
+  publish = "public"
